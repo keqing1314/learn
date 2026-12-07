@@ -15,7 +15,7 @@ import (
 // 这些字节占用一片连续的内存空间
 // 不赘述过多，直接开始示例，感兴趣的话直接去官方网站看博客就行
 
-func main() {
+func StringDemo() {
 	// 字面量
 	// 字符串在go分为原生字符串和普通字符串
 	str1 := "这就是一个普通字符串\nqwerty"
@@ -108,4 +108,9 @@ func main() {
 		fmt.Println(string(r))
 		w = width
 	}
+}
+
+func main() {
+	str := "刻晴"
+	println([]byte(str))
 }
