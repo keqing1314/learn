@@ -4,11 +4,13 @@ import (
 	"fmt"
 
 	"github.com/keqing1314/algo/nodelist"
+	"github.com/keqing1314/algo/stack"
 )
 
 func main() {
 	reverse1Call()
 	fmt.Println(plusOne([]int{9, 9, 9}))
+	stackCall()
 }
 
 // 链表返回调用
@@ -85,4 +87,18 @@ func plusOne(digits []int) []int {
 	// 能走到这里，说明原数组全部是 9，例如 [9, 9, 9]
 	// 结果应为 [1, 0, 0, 0]
 	return append([]int{1}, digits...)
+}
+
+func stackCall() {
+	stack := stack.New[int](10)
+
+	stack.Push(1)
+	stack.Push(2)
+	stack.Push(3)
+
+	v, _ := stack.Pop()
+	fmt.Println("弹出的值", v, "大小", stack.Size())
+
+	v, _ = stack.Peek()
+	fmt.Println("栈顶元素", v, "大小", stack.Size())
 }

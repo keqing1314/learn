@@ -1,3 +1,4 @@
+// 链表结构
 package nodelist
 
 type NodeList[T any] struct {
