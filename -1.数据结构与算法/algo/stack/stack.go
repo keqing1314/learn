@@ -20,9 +20,9 @@ func New[T any](cap int) *Stack[T] {
 
 // Push 方法，向栈中添加元素
 func (s *Stack[T]) Push(item T) bool {
-	if size(s.Data) >= s.Cap {
-		return false
-	}
+	// if size(s.Data) >= s.Cap {
+	// 	return false
+	// }
 	s.Data = append(s.Data, item)
 	return true
 }

@@ -14,6 +14,12 @@ func main() {
 	stackCall()
 	queueCall()
 	dqueueCall()
+	fmt.Println("{}", match("{}"))
+	fmt.Println("{([()])}", match("{([()])}"))
+	fmt.Println("[][](){}", match("[][](){}"))
+	fmt.Println("[]])9()", match("[]])9()"))
+	fmt.Println("][{}()())]", match("][{}()())]"))
+	fmt.Println("keqing", match("keqing"))
 }
 
 // 链表返回调用
@@ -154,4 +160,35 @@ func dqueueCall() {
 	v, _ = dqueue.PeekFront()
 
 	fmt.Println("队首元素", v)
+}
+
+// 给定一个只包含 ()、[]、{} 这三类括号的字符串 s，请使用栈判断它是否合法。
+// 合法序列须同时满足：每个右括号都必须与最近一个尚未配对的左括号类型匹配，
+// 并且遍历结束后没有未配对的左括号。返回布尔值表示判断结果。
+func match(str string) bool {
+	if len(str)%2 != 0 {
+		return false
+	}
+	stack := stack.New[rune](16)
+
+	for _, v := range str {
+		switch v {
+		case '(':
+			stack.Push(')')
+		case '[':
+			stack.Push(']')
+		case '{':
+			stack.Push('}')
+		default:
+			if stack.Size() == 0 {
+				return false
+			}
+			s, ok := stack.Pop()
+			if ok && s == v {
+				return true
+			}
+		}
+	}
+
+	return false
 }
