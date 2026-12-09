@@ -15,6 +15,7 @@ func main() {
 
 // 链表返回调用
 func reverseCall() {
+	fmt.Println("==========链表反转普通实现==========")
 	n1 := nodelist.New(1)
 	n2 := nodelist.New(2)
 	n3 := nodelist.New(3)
@@ -45,6 +46,7 @@ func reverseCall() {
 
 // 链表返回调用
 func reverse1Call() {
+	fmt.Println("==========链表反转递归实现==========")
 	n1 := nodelist.New(1)
 	n2 := nodelist.New(2)
 	n3 := nodelist.New(3)
@@ -75,6 +77,7 @@ func reverse1Call() {
 
 // 使用切片模拟竖式加法，加1
 func plusOne(digits []int) []int {
+	fmt.Println("==========plusOne==========")
 	// 从最低位（数组末尾）开始模拟加 1
 	for i := len(digits) - 1; i >= 0; i-- {
 		if digits[i] < 9 {
@@ -90,15 +93,22 @@ func plusOne(digits []int) []int {
 }
 
 func stackCall() {
+	fmt.Println("==========stack==========")
 	stack := stack.New[int](10)
+
+	fmt.Println(stack.IsEmpty(), stack.Size())
 
 	stack.Push(1)
 	stack.Push(2)
 	stack.Push(3)
+
+	fmt.Println(stack.IsEmpty(), stack.Size())
 
 	v, _ := stack.Pop()
 	fmt.Println("弹出的值", v, "大小", stack.Size())
 
 	v, _ = stack.Peek()
 	fmt.Println("栈顶元素", v, "大小", stack.Size())
+
+	fmt.Println(stack.IsEmpty(), stack.Size())
 }
