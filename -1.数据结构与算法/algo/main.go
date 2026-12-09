@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/keqing1314/algo/nodelist"
+	"github.com/keqing1314/algo/queue"
 	"github.com/keqing1314/algo/stack"
 )
 
@@ -11,6 +12,7 @@ func main() {
 	reverse1Call()
 	fmt.Println(plusOne([]int{9, 9, 9}))
 	stackCall()
+	queueCall()
 }
 
 // 链表返回调用
@@ -111,4 +113,19 @@ func stackCall() {
 	fmt.Println("栈顶元素", v, "大小", stack.Size())
 
 	fmt.Println(stack.IsEmpty(), stack.Size())
+}
+
+func queueCall() {
+	fmt.Println("=========切片实现有限队列==========")
+	queue := queue.New[string](3)
+
+	queue.Push("刻晴")
+	queue.Push("兹白")
+	queue.Push("秧秧")
+
+	v, _ := queue.Pop()
+	fmt.Println("弹出元素", v)
+
+	v, _ = queue.Peek()
+	fmt.Println("队首元素", v)
 }
