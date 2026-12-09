@@ -1,7 +1,7 @@
 // 队列结构, 先进先出
 package queue
 
-// 有限队列，Cap是容量会限制(切片实现方式)
+// 队列(切片实现方式)
 type Queue[T any] struct {
 	Data []T
 	Cap  int
@@ -18,9 +18,9 @@ func New[T any](cap int) *Queue[T] {
 
 // Push方法，向队列添加元素
 func (q *Queue[T]) Push(item T) bool {
-	if len(q.Data) >= q.Cap {
-		return false
-	}
+	// if len(q.Data) >= q.Cap {
+	// 	return false
+	// }
 	q.Data = append(q.Data, item)
 	return true
 }
