@@ -13,6 +13,7 @@ func main() {
 	fmt.Println(plusOne([]int{9, 9, 9}))
 	stackCall()
 	queueCall()
+	dqueueCall()
 }
 
 // 链表返回调用
@@ -116,7 +117,7 @@ func stackCall() {
 }
 
 func queueCall() {
-	fmt.Println("=========切片实现有限队列==========")
+	fmt.Println("=========切片实现队列==========")
 	queue := queue.New[string](3)
 
 	queue.Push("刻晴")
@@ -127,5 +128,30 @@ func queueCall() {
 	fmt.Println("弹出元素", v)
 
 	v, _ = queue.Peek()
+	fmt.Println("队首元素", v)
+}
+
+func dqueueCall() {
+	fmt.Println("=========切片实现双向队列==========")
+	dqueue := queue.NewDqueue[string](3)
+
+	dqueue.PushFront("刻晴")
+	dqueue.PushBack("甘雨")
+	dqueue.PushBack("兹白")
+
+	v, _ := dqueue.PopBack()
+
+	fmt.Println("出队尾元素", v)
+
+	v, _ = dqueue.PeekBack()
+
+	fmt.Println("队尾元素", v)
+
+	v, _ = dqueue.PopFront()
+
+	fmt.Println("出队首元素", v)
+
+	v, _ = dqueue.PeekFront()
+
 	fmt.Println("队首元素", v)
 }
