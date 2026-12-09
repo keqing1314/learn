@@ -7,7 +7,8 @@ import (
 )
 
 func main() {
-	reverseCall()
+	reverse1Call()
+	fmt.Println(plusOne([]int{9, 9, 9}))
 }
 
 // 链表返回调用
@@ -38,4 +39,50 @@ func reverseCall() {
 		fmt.Println(curr.Data)
 		curr = curr.Next
 	}
+}
+
+// 链表返回调用
+func reverse1Call() {
+	n1 := nodelist.New(1)
+	n2 := nodelist.New(2)
+	n3 := nodelist.New(3)
+	n4 := nodelist.New(4)
+	n5 := nodelist.New(5)
+
+	n1.Next = n2
+	n2.Next = n3
+	n3.Next = n4
+	n4.Next = n5
+
+	fmt.Println("======反转前=======")
+	curr := n1
+
+	for curr != nil {
+		fmt.Println(curr.Data)
+		curr = curr.Next
+	}
+
+	curr = nodelist.Reverse1(n1)
+	fmt.Println("======反转后=======")
+
+	for curr != nil {
+		fmt.Println(curr.Data)
+		curr = curr.Next
+	}
+}
+
+// 使用切片模拟竖式加法，加1
+func plusOne(digits []int) []int {
+	// 从最低位（数组末尾）开始模拟加 1
+	for i := len(digits) - 1; i >= 0; i-- {
+		if digits[i] < 9 {
+			digits[i]++ // 不需要进位，直接加 1 后返回
+			return digits
+		}
+		digits[i] = 0 // 当前位是 9，加 1 后变 0，继续向高位进位
+	}
+
+	// 能走到这里，说明原数组全部是 9，例如 [9, 9, 9]
+	// 结果应为 [1, 0, 0, 0]
+	return append([]int{1}, digits...)
 }
