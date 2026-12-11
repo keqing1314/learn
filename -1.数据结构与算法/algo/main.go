@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"time"
 
+	"github.com/keqing1314/algo/hash"
 	"github.com/keqing1314/algo/nodelist"
 	"github.com/keqing1314/algo/queue"
 	"github.com/keqing1314/algo/stack"
@@ -20,6 +22,7 @@ func main() {
 	fmt.Println("[]])9()", match("[]])9()"))
 	fmt.Println("][{}()())]", match("][{}()())]"))
 	fmt.Println("keqing", match("keqing"))
+	safeMapCall()
 }
 
 // 链表返回调用
@@ -191,4 +194,23 @@ func match(str string) bool {
 	}
 
 	return false
+}
+
+func safeMapCall() {
+	agemp := hash.NewSafeMap[string, int]()
+
+	go agemp.Store("刻晴", 24)
+	go agemp.Store("兹白", 8623)
+	go agemp.Store("绯雪", 32)
+
+	time.Sleep(time.Millisecond * 100)
+
+	fmt.Println("size", agemp.Size())
+
+	v, ok := agemp.Load("绯雪")
+	fmt.Println("绯雪", v, ok)
+
+	v, ok = agemp.Load("甘雨")
+	fmt.Println("甘雨", v, ok)
+
 }
