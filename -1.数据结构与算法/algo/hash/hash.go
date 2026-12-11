@@ -3,6 +3,7 @@ package hash
 import "sync"
 
 // 安全map-基于sync.Mutex
+// 也可以基于sync.RWMutex实现，或者直接使用sync.Map
 type SafeMap[K comparable, V any] struct {
 	data map[K]V
 	lock sync.Mutex
