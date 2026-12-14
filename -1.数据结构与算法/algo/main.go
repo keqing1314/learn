@@ -196,6 +196,7 @@ func match(str string) bool {
 	return false
 }
 
+// 安全获取
 func safeMapCall() {
 	agemp := hash.NewSafeMap[string, int]()
 
