@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+	reverseCall()
 	reverse1Call()
 	fmt.Println(plusOne([]int{9, 9, 9}))
 	stackCall()
