@@ -27,8 +27,8 @@ func (s *SafeMap[K, V]) Store(key K, val V) {
 
 // Load方法，从map中根据key获取数据
 func (s *SafeMap[K, V]) Load(key K) (V, bool) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
+	s.lock.RLock()
+	defer s.lock.RUnlock()
 	val, ok := s.data[key]
 	return val, ok
 }
@@ -43,4 +43,11 @@ func (s *SafeMap[K, V]) Remove(key K) {
 // Size 获取map的长度
 func (s *SafeMap[K, V]) Size() int {
 	return len(s.data)
+}
+
+// Range 用于遍历这个map的方法
+func (s *SafeMap[K, V]) Range(f func(key K, val V)) {
+	for k, v := range s.data {
+		f(k, v)
+	}
 }

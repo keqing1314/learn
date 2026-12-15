@@ -214,4 +214,8 @@ func safeMapCall() {
 	v, ok = agemp.Load("甘雨")
 	fmt.Println("甘雨", v, ok)
 
+	agemp.Range(func(key string, val int) {
+		fmt.Printf("key=%s,val=%d\n", key, val)
+	})
+
 }
