@@ -100,4 +100,71 @@ func main() {
 	// 使用为这个defer注册的时候就是11了
 	// 至于第二个，由于只是闭包函数引用了外部变量num，所以会跟着变
 	// 除了闭包函数之外，还有引用类型，像map slice之类的，还有指针类型
+
+	res := deferRun()
+	fmt.Println("最终结果是", res) // 2
+
+	res1 := deferRun1()
+	fmt.Println("最终结果是", res1) // 1
+
+	res2 := deferRun2()
+	fmt.Println("最终结果是", res2) // 1
+
+	res3 := deferRun3()
+	fmt.Println("最终结果是", res3) // 1
 }
+
+func deferRun() (res int) {
+	num := 1
+
+	defer func() {
+		// fmt.Println(res) 1
+		res++
+	}()
+	// fmt.Println(res) 0
+	return num // 这里将res设置为1,然后执行defer延迟调用res在加一
+}
+
+// 这里可以这样理解，
+// 返回值不是一个原子操作
+// 第一步、设置返回值
+// 第二步、执行defer语句
+// 第三步、将返回值返回
+// 上面的例子中就是 返回值设置为1,然后返回值++，最后返回返回值，就是2了
+// 主要这里是具名返回
+
+func deferRun1() int {
+	num := 1
+
+	defer func() {
+		num++
+	}()
+
+	return num // 返回1
+}
+
+// 分析如下：
+// 第一步返回值设置为1,执行defer语句num++,最后返回返回值
+// 这里是匿名返回值，num++不是返回值++，所以结果就是1
+
+func deferRun2() int {
+	num := 1
+
+	defer func() {
+		num++
+	}()
+
+	return 1 // 返回1
+}
+
+func deferRun3() (res int) {
+	num := 1
+
+	defer func() {
+		num++
+	}()
+
+	return num // 1
+}
+
+// 分析是一样的，设置返回值为1,再执行defer num++,最后返回返回值1
