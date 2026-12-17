@@ -4,13 +4,15 @@ import (
 	"fmt"
 	"math/rand"
 	"sync"
+	"time"
 )
 
 func main() {
 	waitGroupFn()
 	onceFn()
 	lockFn()
-	deadlockFn()
+	// deadlockFn()
+	deadlockFn1()
 }
 
 // 这个函数用来示例sync.WaitGroup的用法
@@ -162,3 +164,42 @@ func deadlockFn() {
 	// 这样就会触发死锁，复制锁的时候复制锁的状态，加锁和解锁不成对
 
 }
+
+func deadlockFn1() {
+	var mu1, mu2 sync.Mutex
+	var wg sync.WaitGroup
+	// 这就是两个互相等待情况
+	// 两个协程请求两个锁，互相请求对方持有的锁，形成互相等待的情况出现
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		mu1.Lock()
+		defer mu1.Unlock()
+		fmt.Println("A")
+		time.Sleep(time.Second)
+
+		mu2.Lock()
+		defer mu2.Unlock()
+	}()
+
+	go func() {
+		defer wg.Done()
+		mu2.Lock()
+		defer mu2.Unlock()
+		fmt.Println("B")
+		time.Sleep(time.Second)
+
+		mu1.Lock()
+		defer mu1.Unlock()
+	}()
+
+	wg.Wait()
+
+}
+
+// 死锁发生的四个条件
+// 相互排斥
+// 等待条件
+// 没有抢占
+// 循环等待
