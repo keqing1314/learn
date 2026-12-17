@@ -71,7 +71,7 @@ func producer(s string) <-chan string {
 	return res
 }
 
-func primeChanArr(done <-chan any, intStream <-chan int) <-chan any {
+func findPrime(done <-chan any, intStream <-chan int) <-chan any {
 	primeStream := make(chan any)
 	go func() {
 		defer close(primeStream)
@@ -198,12 +198,19 @@ func main() {
 	}
 	done := make(chan any)
 	defer close(done)
+	// 这里的done是这个并发设计得关键
+	// 但是这里存在不足之处，就是这个是在main函数中延迟调用
+	// 如果是后端服务，这个main函数不会退出，这个defer就没有作用了，导致流会被阻塞
+	// 从而出现goroutine leak也就是泄露的问题
+	// close来实现关闭很巧妙，利用来协程关闭后，就可以读取到默认零值的特性
+	// 当这个done channel被关闭的时候就会广播所有的监听done的协程
+	// 所有协程就能读取到值，然后全部退出
 	start := time.Now()
 	randIntStream := toInt(done, repeatFn(done, randNum))
 	fmt.Printf("cpu核心数=%v\n", runtime.NumCPU())
 	chanArr := make([]<-chan any, runtime.NumCPU())
 	for i := range runtime.NumCPU() {
-		chanArr[i] = primeChanArr(done, randIntStream)
+		chanArr[i] = findPrime(done, randIntStream)
 	}
 	for prime := range take(done, fanIn1(done, chanArr...), 10) {
 		fmt.Println(prime)
