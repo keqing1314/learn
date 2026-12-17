@@ -42,25 +42,42 @@ func main() {
 	}
 
 	sqStream := func(ch <-chan int) <-chan int {
-		res := make(chan int, cap(ch))
-		for v := range ch {
-			res <- v * v
-		}
-		close(res)
+		res := make(chan int)
+		go func() {
+			for v := range ch {
+				res <- v * v
+			}
+			close(res)
+		}()
+
 		return res
 	}
 
-	multiStream := func(ch <-chan int) <-chan int {
-		res := make(chan int, cap(ch))
-		for v := range ch {
-			res <- v + 1
-		}
-		close(res)
+	addStream := func(ch <-chan int, additive int) <-chan int {
+		res := make(chan int)
+		go func() {
+			for v := range ch {
+				res <- v + additive
+			}
+			close(res)
+		}()
+
+		return res
+	}
+
+	multiplyStream := func(ch <-chan int, multiplier int) <-chan int {
+		res := make(chan int)
+		go func() {
+			for v := range ch {
+				res <- v * multiplier
+			}
+			close(res)
+		}()
 		return res
 	}
 
 	toSlice := func(ch <-chan int) []int {
-		res := make([]int, 0, cap(ch))
+		res := make([]int, 0, len(s))
 		for v := range ch {
 			res = append(res, v)
 		}
@@ -68,12 +85,12 @@ func main() {
 	}
 
 	fmt.Printf("原切片:%v\n", s)
-	fmt.Printf("新切片:%v\n", toSlice(multiStream(sqStream(toStream(s)))))
+	fmt.Printf("新切片:%v\n", toSlice(addStream(sqStream(toStream(s)), 2)))
 	// 原切片:[1 2 4 5 6]
 	// 新切片:[2 5 17 26 37]
 	// 这就是输出结果，如果我是先加，再平方呢，如果是普通写法就要再写一个函数了
 	// 但是这里使用的流水线，调转下顺序就行了，有点像装饰器模式
-	fmt.Printf("先加后平方:%v\n", toSlice(sqStream(multiStream(toStream(s)))))
+	fmt.Printf("先加后平方:%v\n", toSlice(multiplyStream(sqStream(addStream(toStream(s), 3)), 5)))
 	// 流水线模式很适配这种数据处理，这是channel的一种用法
 	// 注意上述，创建了channel就要及时关闭，这是一种资源，而且这里使用for range
 	// 如果不及时关闭管道，就会一直读取，直到空缓冲区管道就会死锁
