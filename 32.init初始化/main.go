@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"learn/package/package1"
+	"learn/package/package2"
 )
 
 func init() {
@@ -19,6 +20,7 @@ func init() {
 
 func main() {
 	_ = package1.Value
+	_ = package2.Value
 	// package2初始化
 	// package1初始化
 	// main函数初始化1
