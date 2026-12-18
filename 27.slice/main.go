@@ -159,4 +159,19 @@ func SliceDemo2() {
 func main() {
 	// SliceDemo1()
 	SliceDemo2()
+	Demo3()
+}
+
+func Demo3() {
+	s := make([]int, 257)
+	fmt.Println(len(s), cap(s)) // 257 257
+	s = append(s, 1)
+	fmt.Println(len(s), cap(s)) // 258 608
+	// 你会发现最终扩容的容量是608，
+	// 但是前面不是说扩容的公式在大于256的时候使用
+	// newCap = oleCap + (oldCap + 256*3)/4
+	// 这个计算结果应该是513吧，不会是608吧
+	// 这个是内存的size class对齐导致的，计算的大小不会直接分配
+	// 而是有一个size class的对齐，513x8最终会配合在size Class的区间会向上取整
+	// 然后再除8最后结果就是最终扩容容量
 }

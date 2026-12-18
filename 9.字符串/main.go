@@ -114,6 +114,11 @@ func main() {
 	str := "刻晴"
 	println([]byte(str))
 	strJoin()
+
+	s1 := make([]int, 257)
+	fmt.Println(cap(s1))
+	s1 = append(s1, 1)
+	fmt.Println(cap(s1))
 }
 
 // 字符串是字节序列，可以这样说，底层是这样的，一个指向底层字节数组的指针str
@@ -133,5 +138,5 @@ func strJoin() {
 	// sep：分隔符，只在元素之间插入，首尾不加
 	// 返回：拼接后的字符串
 	str := strings.Join([]string{"啊", "进来了"}, "~ ")
-	fmt.Print(str)
+	fmt.Println(str)
 }
