@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -12,7 +13,9 @@ func main() {
 	onceFn()
 	lockFn()
 	// deadlockFn()
-	deadlockFn1()
+	// deadlockFn1()
+	atomicDemo()
+	poolDemo()
 }
 
 // 这个函数用来示例sync.WaitGroup的用法
@@ -203,3 +206,128 @@ func deadlockFn1() {
 // 等待条件
 // 没有抢占
 // 循环等待
+
+// 对于map这种结构我们在开发中使用的较多
+// 但是这不是一种并发安全的结构，并发读写会导致panic
+// 如果想要实现并发安全可以使用前面提到的互斥锁和读写锁
+// 下面我来实现下：
+type safeMap[K comparable, V any] struct {
+	lock sync.RWMutex
+	data map[K]V
+}
+
+// 创建并发安全的Map，容量默认16
+func NewSafeMap[K comparable, V any](key K, val V) *safeMap[K, V] {
+	return &safeMap[K, V]{data: make(map[K]V, 16)}
+}
+
+// Store存储数据
+func (m *safeMap[K, V]) Store(key K, val V) {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+	m.data[key] = val
+}
+
+// Load加载数据
+func (m *safeMap[K, V]) Load(key K) (V, bool) {
+	m.lock.RLock()
+	defer m.lock.RUnlock()
+	val, ok := m.data[key]
+	return val, ok
+}
+
+// Reomve移除数据
+func (m *safeMap[K, V]) Remove(key K) {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+	delete(m.data, key)
+}
+
+type kv[K comparable, V any] struct {
+	key K
+	val V
+}
+
+// Range遍历数据
+// 先拷贝再遍历，避免出现问题
+// 我这里的实现不考虑顺序只提供遍历操作，所以
+// 可以拷贝成切片
+func (m *safeMap[K, V]) Range(fn func(key K, val V)) {
+	m.lock.RLock()
+	snapshot := make([]kv[K, V], len(m.data))
+	for k, v := range m.data {
+		snapshot = append(snapshot, kv[K, V]{k, v})
+	}
+	m.lock.RUnlock()
+
+	for _, v := range snapshot {
+		key := v.key
+		val := v.val
+		fn(key, val)
+	}
+}
+
+// 当然不像自己实现，也可以使用库提供的现成的实现
+// sync.Map, 至少比我上面实现的要全面要更加安全，当让这是个人学习深度的限制
+// 有的大佬设计的比官方的更加全面和适用
+// 本质就是将共享资源保护起来保证，同一时刻只有一个协程能够访问该资源，典型的锁的使用场景
+
+// 除了锁、channel还有种能够保证并安全的就是原子操作
+// 这是一种通过底层硬件指令实现的并发安全机制，保证操作的原子性，也就是
+// 要么执行，要么不执行，也能实现同一时刻一个协程访问该资源，其实本质上加锁的代码块
+// 就是将改代码块变成了原子操作，不过实现的方式不一样，一个是在程序上实现的，一个是再底层硬件上实现的
+
+func atomicDemo() {
+	var wg sync.WaitGroup
+	var count int32
+
+	for range 10000 {
+		wg.Go(func() {
+			atomic.AddInt32(&count, 1)
+		})
+	}
+
+	wg.Wait()
+	fmt.Println("结果", count)
+}
+
+// 还有种sync.Pool，一个临时对象复用的结构体
+// 有三个关键操作
+// New创建对象 创建
+// Get获取对象 获取
+// Put放回对象 回收
+
+type person struct {
+	name string
+	age  int
+}
+
+func poolDemo() {
+
+	pool := sync.Pool{
+		New: func() any {
+			return &person{
+				name: "刻晴",
+				age:  23,
+			}
+		},
+	}
+
+	p1 := pool.Get().(*person)
+	p1.name = "keqing"
+	p1.age = 21
+	fmt.Println(p1.name, p1.age)
+	fmt.Printf("地址->%p\n", p1)
+
+	pool.Put(p1)
+
+	p2 := pool.Get().(*person)
+	fmt.Println(p2.name, p2.age)
+	fmt.Printf("地址->%p\n", p2)
+
+}
+
+// pool的使用场景是用来复用临时对象，避免重复创建对象，同时对象操作要快，不然下一个
+// 使用时，还没回收就会导致创建新对象，会导致退化。GC压力也会增加
+// 由于业务关系，尽管有这个结构体来处理，但是在我的开发种这个用的很少，几乎没有过
+// 我很少遇到要创建大量重复临时对象的场景
