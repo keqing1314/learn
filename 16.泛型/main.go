@@ -140,7 +140,8 @@ type Int2 interface {
 // var i Int = 10
 
 // 2、泛型类型不能使用类型断言
-func Demo1[T int | uint](v T) {
+// 这个interfance{}是可以直接省略，直接使用int | uint
+func Demo1[T interface{ int | uint }](v T) {
 	// v1, ok := v.(int)
 	// 错误: invalid operation: cannot use type assertion on type parameter value v (variable of type T constrained by int | uint)
 }
