@@ -76,7 +76,7 @@ func main() {
 	// repeatFn退出了
 
 	// 另外还有WithDeadline和WithTimeOut这都是定时取消的，用于定时操作
-	// WithValue这个可以存储键值信息，在协程传递，最常见的使用场景就是gin矿建中gin.Context
+	// WithValue这个可以存储键值信息，在协程传递，最常见的使用场景就是gin web框架中gin.Context
 	// 请求的数据都在这里面
 	ctx = context.WithValue(context.Background(), "file", []byte("黑丝de诱惑, 邻居的妻子"))
 	valueCtxFn(ctx)
