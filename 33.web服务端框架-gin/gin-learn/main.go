@@ -1,0 +1,260 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+// gin是一个高效且强大的go web服务开发框架
+// 创建一个后端服务很简单，这样就行了
+// 我这里写的稍微有点复杂，但是这样的结构很清晰
+// 封装了app，简化main初始化
+// 请求经过路由器转发到对应的handler处理器，再经由handler调用对应的service
+// 再一层一层的返回去，就是典型的分层结构
+
+var srvCloseErr = http.ErrServerClosed
+
+func main() {
+
+	// 就是localhost:8081
+	app := NewApp(":8081")
+	srv := app.Srv
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, srvCloseErr) {
+			log.Fatalf("服务启动失败%v", err)
+		}
+	}()
+	fmt.Println("服务启动成功!")
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	fmt.Println("收到关闭指令，正在关闭服务中...")
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatal("关闭服务出现问题，强制关闭!")
+	}
+	fmt.Println("服务关闭成功 Bye!")
+}
+
+// ========= App =========
+type App struct {
+	Srv *http.Server
+}
+
+func NewApp(addr string) *App {
+	srv := NewService()
+	handler := NewHandler(srv)
+	router := NewRouter(handler)
+	// router.MaxMultipartMemory = 1 << 20
+
+	return &App{
+		Srv: &http.Server{
+			Handler: router,
+			Addr:    addr,
+		},
+	}
+}
+
+// ========== 响应 ==========
+type Response struct {
+	Code int    `json:"code"`
+	Msg  string `json:"msg"`
+	Data any    `json:"data"`
+}
+
+func Ok(ctx *gin.Context, data any) {
+	ctx.JSON(http.StatusOK, Response{
+		Code: 0,
+		Msg:  "success!",
+		Data: data,
+	})
+}
+
+func Fail(ctx *gin.Context) {
+	ctx.JSON(http.StatusOK, Response{
+		Code: -1,
+		Msg:  "failed!",
+		Data: nil,
+	})
+}
+
+// ========== 处理 ==========
+type Handler struct {
+	Serv Service
+}
+
+func NewHandler(serv *Service) *Handler {
+	return &Handler{
+		Serv: *serv,
+	}
+}
+
+func (h *Handler) handler(c *gin.Context) {
+	Ok(c, h.Serv.GetName())
+}
+
+func (h *Handler) params(c *gin.Context) {
+	// 路径参数获取方式
+	name := c.Param("name")
+	Ok(c, "你好 "+name)
+}
+
+func (h *Handler) query(c *gin.Context) {
+	// 查询参数获取方式
+	key := c.Query("key")
+	Ok(c, fmt.Sprintf("你查询的关键词%s不存在", key))
+}
+
+func (h *Handler) form(c *gin.Context) {
+	// 表单结果
+	name := c.PostForm("name")
+	age := c.PostForm("age")
+	Ok(c, fmt.Sprintf("收到表单负载: name=%v, age=%v", name, age))
+}
+
+func (h *Handler) queryAndForm(c *gin.Context) {
+	page := c.Query("page")
+	size := c.Query("size")
+	name := c.PostForm("name")
+	age := c.PostForm("age")
+
+	Ok(c, fmt.Sprintf("查询和表单: page=%v,size=%v,name=%v,age=%v", page, size, name, age))
+}
+
+func (h *Handler) queryAndFormMap(c *gin.Context) {
+	ids := c.QueryMap("ids")
+	names := c.PostFormMap("names")
+
+	Ok(c, fmt.Sprintf("Map查询和表单: ids=%v,names=%v", ids, names))
+}
+
+func (h *Handler) upload(c *gin.Context) {
+	file, err := c.FormFile("file")
+	if err != nil {
+		log.Printf("上传错误:%v\n", err)
+		Fail(c)
+		return
+	}
+	fmt.Println(file.Filename) // 文件名
+
+	dst := filepath.Join("./files/", filepath.Base(file.Filename))
+	c.SaveUploadedFile(file, dst)
+	Ok(c, "文件上传成功")
+}
+
+func (h *Handler) uploadLimitSize(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+
+	if err := c.Request.ParseMultipartForm(1 << 20); err != nil {
+		if _, ok := err.(*http.MaxBytesError); ok {
+			log.Println("文件过大，限制为1M")
+		}
+		Fail(c)
+		return
+	}
+
+	file, err := c.FormFile("file")
+	if err != nil {
+		log.Println(err)
+		Fail(c)
+		return
+	}
+	fmt.Println("文件名", file.Filename)
+	// 这是目标地址
+	dst := filepath.Join("./files", filepath.Base(file.Filename))
+	c.SaveUploadedFile(file, dst)
+	Ok(c, "文件上传成功")
+}
+
+func (h *Handler) multiUpload(c *gin.Context) {
+	form, err := c.MultipartForm()
+	if err != nil {
+		log.Println(err)
+		Fail(c)
+		return
+	}
+
+	files := form.File["files"]
+
+	for _, file := range files {
+		fmt.Println(file.Filename)
+		dst := filepath.Join("./files", filepath.Base(file.Filename))
+		c.SaveUploadedFile(file, dst)
+	}
+
+	Ok(c, "文件上传成功")
+}
+
+func (h *Handler) redirect(c *gin.Context) {
+	log.Println("原神启动")
+	c.Redirect(http.StatusMovedPermanently, "https://www.yuanshen.com/#/")
+}
+
+// =========== 服务 ===========
+type Service struct{}
+
+func NewService() *Service {
+	return &Service{}
+}
+
+func (s *Service) GetName() string {
+	return "刻晴"
+}
+
+// =========== 路由 ===========
+func NewRouter(h *Handler) *gin.Engine {
+	gin.SetMode(gin.ReleaseMode) // 设置模式
+	engine := gin.Default()
+
+	// 创建组
+	api := engine.Group("/api")
+	{
+		api.GET("/getName", h.handler)
+		// gin中提供多种HTTO方法
+		// 例如GET POST PUT DELET PATCH OPTIONS HEAD
+		// 但是公司的开发要求只能使用GET和POST，一般开发规范都是这样
+
+		// 路径参数, 再handler中使用ctx.Parma(路径)
+		api.GET("/get/:name", h.params)
+
+		// 查询参数，就是经典的 前缀?key=""&name=""
+		api.GET("/get", h.query)
+
+		// 表单参数，
+		api.POST("/save", h.form)
+
+		// 查询参数和表单参数
+		api.POST("/save1", h.queryAndForm)
+
+		// map作为查询参数和表单参数
+		api.POST("/save2", h.queryAndFormMap)
+
+		// 单文件上传
+		api.POST("/upload", h.upload)
+
+		// 单文件上传-限制大小
+		api.POST("/upload1", h.uploadLimitSize)
+
+		// 多文件上传
+		api.POST("/uploads", h.multiUpload)
+
+		// 重定向
+		api.GET("/yuanshen", h.redirect)
+	}
+
+	return engine
+}
