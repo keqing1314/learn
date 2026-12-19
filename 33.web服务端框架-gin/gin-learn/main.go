@@ -204,6 +204,79 @@ func (h *Handler) redirect(c *gin.Context) {
 	c.Redirect(http.StatusMovedPermanently, "https://www.yuanshen.com/#/")
 }
 
+type LoginInfo struct {
+	Username string `json:"username" form:"username" uri:"username"`
+	Password string `json:"password" form:"password" uri:"password"`
+}
+
+func (h *Handler) login(c *gin.Context) {
+	// 数据绑定，gin中提供两种绑定方式ShouldBind和Bind
+	// 官方的建议使用使用ShouldBind可以更好的处理错误
+	var loginInfo LoginInfo
+	if err := c.ShouldBind(&loginInfo); err != nil {
+		Fail(c)
+		log.Println("数据绑定失败")
+		return
+	}
+	fmt.Println("数据绑定负载", loginInfo)
+	Ok(c, loginInfo)
+}
+
+type SearchRequest struct {
+	Keyword string `json:"keyword" form:"keyword,default=默认条件"`
+	Current int    `json:"current" form:"current,default=1"`
+	Size    int    `json:"size" form:"size,default=10"`
+}
+
+func (h *Handler) getInfo(c *gin.Context) {
+	var req SearchRequest
+	if err := c.ShouldBindQuery(&req); err != nil {
+		log.Println("查询参数绑定失败", err.Error())
+		Fail(c)
+		return
+	}
+
+	fmt.Println("查询参数负载", req)
+	Ok(c, req)
+}
+
+func (h *Handler) getInfo1(c *gin.Context) {
+	var req SearchRequest
+	if err := c.ShouldBind(&req); err != nil {
+		log.Println("查询参数绑定失败", err.Error())
+		Fail(c)
+		return
+	}
+
+	fmt.Println("查询参数负载", req)
+	Ok(c, req)
+}
+
+func (h *Handler) login1(c *gin.Context) {
+	var loginInfo LoginInfo
+	if err := c.ShouldBindUri(&loginInfo); err != nil {
+		log.Println(err.Error())
+		Fail(c)
+		return
+	}
+	fmt.Println("绑定uri", loginInfo)
+	Ok(c, loginInfo)
+}
+
+type authHeader struct {
+	Token string `header:"Auth"`
+}
+
+func (h *Handler) parseHeader(c *gin.Context) {
+	var header authHeader
+	if err := c.ShouldBindHeader(&header); err != nil {
+		log.Println(err.Error())
+		Fail(c)
+		return
+	}
+	Ok(c, header.Token)
+}
+
 // =========== 服务 ===========
 type Service struct{}
 
@@ -254,6 +327,28 @@ func NewRouter(h *Handler) *gin.Engine {
 
 		// 重定向
 		api.GET("/yuanshen", h.redirect)
+	}
+
+	// 数据绑定分组
+	bind := engine.Group("/bind")
+	{
+		bind.POST("/login", h.login)
+
+		// 仅仅绑定查询参数
+		bind.POST("/get", h.getInfo)
+
+		// 绑定查询参数或者form参数
+		// shouldBind会根据请求方式的不同自动适配
+		// get请求直接使用查询参数绑定
+		// post请求会根据cotent-type的类型来适配json绑定，xml绑定等
+		bind.GET("/get1", h.getInfo1)
+		bind.POST("/get1", h.getInfo1)
+
+		// 绑定uri
+		bind.POST("/:username/:password", h.login1)
+
+		// 绑定hander
+		bind.POST("/header", h.parseHeader)
 	}
 
 	return engine
