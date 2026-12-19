@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -82,6 +83,18 @@ func Ok(ctx *gin.Context, data any) {
 		Msg:  "success!",
 		Data: data,
 	})
+}
+
+func OkXML(ctx *gin.Context, data any) {
+	ctx.XML(http.StatusOK, data)
+}
+
+func OkYAML(ctx *gin.Context, data any) {
+	ctx.YAML(http.StatusOK, data)
+}
+
+func OkProtoBuf(ctx *gin.Context, data any) {
+	ctx.ProtoBuf(http.StatusOK, data)
 }
 
 func Fail(ctx *gin.Context) {
@@ -277,6 +290,71 @@ func (h *Handler) parseHeader(c *gin.Context) {
 	Ok(c, header.Token)
 }
 
+type User struct {
+	Username string `json:"username" xml:"username" yaml:"username"`
+	Email    string `json:"email" xml:"email" yaml:"email"`
+	Addr     string `json:"address" xml:"address" yaml:"address"`
+}
+
+func (h *Handler) getUser(c *gin.Context) {
+	var users []User
+	for i := range 3 {
+		username := "User" + strconv.Itoa(i)
+		email := username + "@epnc.com"
+		addr := "斜角诊所" + strconv.Itoa(i+1) + "号楼"
+
+		users = append(users, User{
+			Username: username,
+			Email:    email,
+			Addr:     addr,
+		})
+	}
+	Ok(c, users)
+}
+
+func (h *Handler) getUserXml(c *gin.Context) {
+	var users []User
+	for i := range 3 {
+		username := "User" + strconv.Itoa(i)
+		email := username + "@epnc.com"
+		addr := "斜角诊所" + strconv.Itoa(i+1) + "号楼"
+
+		users = append(users, User{
+			Username: username,
+			Email:    email,
+			Addr:     addr,
+		})
+	}
+	OkXML(c, users)
+}
+
+func (h *Handler) getUserYaml(c *gin.Context) {
+	var users []User
+	for i := range 3 {
+		username := "User" + strconv.Itoa(i)
+		email := username + "@epnc.com"
+		addr := "斜角诊所" + strconv.Itoa(i+1) + "号楼"
+
+		users = append(users, User{
+			Username: username,
+			Email:    email,
+			Addr:     addr,
+		})
+	}
+	OkYAML(c, users)
+}
+
+func (h *Handler) getUserProtoBuf(c *gin.Context) {
+
+	user := User{
+		Username: "法索",
+		Email:    "fafa@epnc.com",
+		Addr:     "斜角诊所",
+	}
+
+	OkProtoBuf(c, &user)
+}
+
 // =========== 服务 ===========
 type Service struct{}
 
@@ -349,6 +427,28 @@ func NewRouter(h *Handler) *gin.Engine {
 
 		// 绑定hander
 		bind.POST("/header", h.parseHeader)
+	}
+
+	// 渲染
+	// gin中支持多种渲染格式，json，xml，yaml，toml，protobuf
+	render := engine.Group("/render")
+	{
+		// 渲染json结果
+		render.GET("/getUser", h.getUser)
+
+		// 渲染xml结果
+		render.GET("/getUserXml", h.getUserXml)
+
+		// 渲染yaml结果
+		render.GET("/getUserYaml", h.getUserYaml)
+
+		// 渲染protoBuf结果
+		// 这个不是这样处理的，有点复杂，不能这样写
+		render.GET("/getUserProtoBuf", h.getUserProtoBuf)
+
+		// SecureJSON
+		// 这个提一嘴，这个再老旧浏览器中可以解决json劫持的问题
+		// 但是现在的浏览器已经将这个问题给解决了
 	}
 
 	return engine
