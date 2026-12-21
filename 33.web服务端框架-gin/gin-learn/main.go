@@ -52,6 +52,12 @@ func main() {
 }
 
 // ========= App =========
+// 这里为了方便将App，Router，Handler， Service写在main包中的
+// 如果学习过java或者其他后端语言，并且写过实际项目，我们肯定是将这些放在自己的包中
+// App一般定义在di包中，直接将所需要的依赖全部注入进来，在main中直接引入就行了
+// di就是依赖注入，go中推崇简单的方式，可自己单独抽离一个包来手动写依赖注入
+// 也可以使用wire这种简单框架，其他的我个人不推荐
+
 type App struct {
 	Srv *http.Server
 }
@@ -451,5 +457,46 @@ func NewRouter(h *Handler) *gin.Engine {
 		// 但是现在的浏览器已经将这个问题给解决了
 	}
 
+	// 中间件
+	// gin中可以自定义中间件，例如限制并发请求速率，日志记录，权限验证等中间件
+	middleware := engine.Group("/middle")
+	middleware.Use(func(ctx *gin.Context) {
+		log.Println("请求ip", ctx.ClientIP())
+		log.Println("之前的打印")
+		ctx.Next()
+		// 如果Next代指的逻辑出现panic
+		// 后面的逻辑就不会执行
+		log.Println("之后的打印")
+	})
+	middleware.Use(ConcurrencyLimit(10))
+	{
+		middleware.GET("/get", func(ctx *gin.Context) {
+			log.Println("逻辑执行")
+			// panic("测试panic对中间件的影响")
+			ctx.String(http.StatusOK, "测试自定义中间件")
+		})
+	}
+
 	return engine
+}
+
+func ConcurrencyLimit(max int) gin.HandlerFunc {
+	limitStream := make(chan struct{}, max)
+
+	return func(ctx *gin.Context) {
+		select {
+		case limitStream <- struct{}{}:
+		default:
+			ctx.JSON(http.StatusTooManyRequests, gin.H{
+				"message": "请求过多，请稍后重试",
+			})
+			return
+		}
+
+		defer func() {
+			<-limitStream
+		}()
+
+		ctx.Next()
+	}
 }
