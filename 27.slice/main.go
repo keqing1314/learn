@@ -184,4 +184,27 @@ func Demo3() {
 	// 容量小于等于256，直接扩容2倍，
 	// 如果容量超过256，就会触发newCap += (newCap + 768) >> 2
 	// 但是这个不是最终结果，还有经过size class对齐后才是最终扩容的容量
+	str := "hello 我的挚爱"
+	for _, s := range str {
+		fmt.Println(string(s))
+	}
+
+	p1 := p{"keqing", 24}
+	fmt.Printf("%v\n", p1)
+	fmt.Printf("%+v\n", p1)
+	fmt.Printf("%#v\n", p1)
+	// {keqing 24}
+	// {name:keqing age:24}
+	// main.p{name:"keqing", age:24}
+	fmt.Println(unsafe.Sizeof(struct{}{}))
+}
+
+type p struct {
+	name string
+	age  int
+}
+
+func (p p) String() string {
+	fmt.Printf("%#v\n", p)
+	return p.name
 }
