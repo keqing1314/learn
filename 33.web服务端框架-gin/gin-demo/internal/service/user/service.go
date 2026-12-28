@@ -1,30 +1,49 @@
 package user
 
-type Service struct{}
+import (
+	"errors"
+	"log"
+)
+
+type Service struct {
+	list []UserVo
+}
 
 func NewService() *Service {
 	return &Service{}
 }
 
 func (s *Service) List() ([]UserVo, error) {
-	return []UserVo{
-		{
-			Username: "刻晴",
-			Addr:     "璃月港步行街101号",
-			Email:    "keqing@liyue.com",
-			Birthday: "2002-11-14",
-		},
-		{
-			Username: "芙芙",
-			Addr:     "审判庭广场街街101号",
-			Email:    "fufu@fengdan.com",
-			Birthday: "2003-10-12",
-		},
-		{
-			Username: "安娜塔斯夏",
-			Addr:     "至东宫廷",
-			Email:    "anna@zhidong.com",
-			Birthday: "1995-12-04",
-		},
-	}, nil
+	return s.list, nil
+}
+
+var ErrEmailUsed = errors.New("当前email已经被使用了")
+
+func (s *Service) Add(userInfo UserVo) error {
+	log.Printf("请求负载:%+v", userInfo)
+	for _, u := range s.list {
+		if userInfo.Email == u.Email {
+			return ErrEmailUsed
+		}
+	}
+	s.list = append(s.list, userInfo)
+	return nil
+}
+
+func (s *Service) GetByUsername(useranem string) UserVo {
+	for _, u := range s.list {
+		if u.Username == useranem {
+			return u
+		}
+	}
+
+	return UserVo{}
+}
+
+func (s *Service) Remove(email string) {
+	for i, u := range s.list {
+		if u.Email == email {
+			s.list = append(s.list[:i], s.list[i+1:]...)
+		}
+	}
 }

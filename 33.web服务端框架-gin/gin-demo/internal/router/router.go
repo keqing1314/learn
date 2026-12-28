@@ -16,7 +16,10 @@ func SetUp(c *container.Container) *gin.Engine {
 
 	user := api.Group("/user")
 	{
-		user.GET("/get", c.User.List)
+		user.GET("/list", c.User.List)
+		user.GET("/get", c.User.GetByUsername)
+		user.POST("/add", c.User.Add)
+		user.POST("/remove", c.User.Remove)
 	}
 
 	order := api.Group("/order")
