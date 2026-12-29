@@ -197,6 +197,18 @@ func Demo3() {
 	// {name:keqing age:24}
 	// main.p{name:"keqing", age:24}
 	fmt.Println(unsafe.Sizeof(struct{}{}))
+
+	s1 := make([]int, 0, 10)
+	s1 = append(s1, 1, 2)
+	fmt.Println(s1)
+	actionFn := func(slice []int) {
+		slice = append(slice, 10, 1, 2)
+		slice[0] = 0
+		fmt.Println(slice)
+	}
+	actionFn(s1)
+	fmt.Println(s1)
+
 }
 
 type p struct {
