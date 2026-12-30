@@ -16,6 +16,7 @@ func SetUp(c *container.Container) *gin.Engine {
 	if _, err := os.Stat("web/index.html"); err == nil {
 		engine.StaticFile("/", "web/index.html")
 	} else {
+		// server.go目录启动兼容
 		engine.StaticFile("/", "../../web/index.html")
 	}
 
