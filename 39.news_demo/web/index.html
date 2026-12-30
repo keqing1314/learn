@@ -3,98 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>新闻 Demo</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #f4f6f8;
-      color: #222;
-    }
-    .container { max-width: 720px; margin: 0 auto; }
-    h1 { font-size: 22px; margin: 0 0 16px; }
-    h2 { font-size: 16px; margin: 0 0 12px; color: #555; }
-    .card {
-      background: #fff;
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-    }
-    form { display: grid; gap: 10px; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    input[type="text"], textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      font-size: 14px;
-      font-family: inherit;
-    }
-    textarea { min-height: 90px; resize: vertical; }
-    button {
-      padding: 9px 16px;
-      border: none;
-      border-radius: 6px;
-      background: #2563eb;
-      color: #fff;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:disabled { background: #93b4f5; cursor: not-allowed; }
-    .news-item { background: #fff; border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
-    .news-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
-    .news-meta { font-size: 12px; color: #888; margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .news-content { font-size: 14px; line-height: 1.6; color: #444; white-space: pre-wrap; word-break: break-word; }
-    .badge { padding: 1px 6px; border-radius: 4px; font-size: 11px; }
-    .badge.published { background: #dcfce7; color: #166534; }
-    .badge.draft { background: #fef3c7; color: #92400e; }
-    #status { text-align: center; color: #888; font-size: 13px; padding: 12px 0 32px; }
-    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .list-header h2 { margin: 0; }
-    #statusFilter {
-      padding: 6px 10px;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      font-size: 13px;
-      background: #fff;
-      color: #333;
-    }
-    .error { color: #dc2626; font-size: 13px; min-height: 18px; }
-    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
-  </style>
+  <title>新闻列表 - 新闻 Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div class="container">
-    <h1>新闻 Demo</h1>
-
-    <div class="card">
-      <h2>添加新闻</h2>
-      <form id="addForm">
-        <input type="text" id="title" placeholder="标题（必填）" required maxlength="255">
-        <textarea id="content" placeholder="正文（必填）" required></textarea>
-        <div class="row">
-          <input type="text" id="author" placeholder="作者" maxlength="100">
-          <input type="text" id="category" placeholder="分类" maxlength="50">
-        </div>
-        <label style="font-size: 13px; color: #555;">
-          <input type="checkbox" id="status" checked> 发布（取消勾选则为草稿）
-        </label>
-        <button type="submit" id="submitBtn">提交</button>
-        <div class="error" id="formError"></div>
-      </form>
+    <div class="page-header">
+      <h1>新闻列表</h1>
+      <a class="btn" href="/edit">发布新闻</a>
     </div>
 
     <div class="list-header">
-      <h2>新闻列表（向下滚动加载更多）</h2>
+      <h2>向下滚动加载更多</h2>
       <select id="statusFilter">
         <option value="">全部</option>
         <option value="1" selected>已发布</option>
         <option value="0">草稿</option>
       </select>
     </div>
+
     <div id="list"></div>
     <div id="status"></div>
   </div>
@@ -104,9 +31,6 @@
 
     const listEl = document.getElementById('list');
     const statusEl = document.getElementById('status');
-    const formEl = document.getElementById('addForm');
-    const formErrorEl = document.getElementById('formError');
-    const submitBtn = document.getElementById('submitBtn');
     const statusFilterEl = document.getElementById('statusFilter');
 
     // 分页状态：cursor 记录下一页位置，hasMore 表示是否还有数据
@@ -204,7 +128,7 @@
       }
     });
 
-    // 仅在用户主动新增/刷新/切换筛选时重置列表
+    // 仅在用户主动刷新/切换筛选时重置列表
     function resetAndLoad() {
       generation++;
       loading = false;
@@ -220,42 +144,6 @@
     statusFilterEl.addEventListener('change', () => {
       currentStatus = statusFilterEl.value;
       resetAndLoad();
-    });
-
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      formErrorEl.textContent = '';
-
-      const payload = {
-        title: document.getElementById('title').value.trim(),
-        content: document.getElementById('content').value.trim(),
-        author: document.getElementById('author').value.trim(),
-        category: document.getElementById('category').value.trim(),
-        status: document.getElementById('status').checked ? 1 : 0,
-      };
-      if (!payload.title || !payload.content) {
-        formErrorEl.textContent = '标题和正文不能为空';
-        return;
-      }
-
-      submitBtn.disabled = true;
-      try {
-        const res = await fetch('/api/news/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (json.code !== 0) throw new Error(json.message || '提交失败');
-
-        formEl.reset();
-        resetAndLoad();
-      } catch (err) {
-        formErrorEl.textContent = '提交失败：' + err.message;
-      } finally {
-        submitBtn.disabled = false;
-      }
     });
 
     // 首次进入加载第一页
