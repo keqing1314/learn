@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新闻列表 - 新闻 Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <h1>新闻列表</h1>
+      <a class="btn" href="/edit">发布新闻</a>
+    </div>
+
+    <div class="list-header">
+      <h2>向下滚动加载更多</h2>
+      <select id="statusFilter">
+        <option value="">全部</option>
+        <option value="1" selected>已发布</option>
+        <option value="0">草稿</option>
+      </select>
+    </div>
+
+    <div id="list"></div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 5;
+
+    const listEl = document.getElementById('list');
+    const statusEl = document.getElementById('status');
+    const statusFilterEl = document.getElementById('statusFilter');
+
+    // 分页状态：cursor 记录下一页位置，hasMore 表示是否还有数据
+    let cursor = '';
+    let hasMore = true;
+    let initialized = false;
+    let loading = false;
+    // 状态筛选：'' 全部，'1' 已发布，'0' 草稿（与 select 的 value 对应）
+    let currentStatus = statusFilterEl.value;
+    // 请求代数：切换筛选后自增，用于丢弃旧筛选条件下返回的过期响应
+    let generation = 0;
+
+    function renderNews(item) {
+      const el = document.createElement('div');
+      el.className = 'news-item';
+
+      const title = document.createElement('div');
+      title.className = 'news-title';
+      title.textContent = item.title || '(无标题)';
+
+      const meta = document.createElement('div');
+      meta.className = 'news-meta';
+      const published = item.status === 1;
+      const badge = document.createElement('span');
+      badge.className = 'badge ' + (published ? 'published' : 'draft');
+      badge.textContent = published ? '已发布' : '草稿';
+      meta.appendChild(badge);
+      if (item.category) {
+        const c = document.createElement('span');
+        c.textContent = '分类：' + item.category;
+        meta.appendChild(c);
+      }
+      if (item.author) {
+        const a = document.createElement('span');
+        a.textContent = '作者：' + item.author;
+        meta.appendChild(a);
+      }
+      const t = document.createElement('span');
+      t.textContent = '时间：' + new Date(item.created_at).toLocaleString();
+      meta.appendChild(t);
+
+      const content = document.createElement('div');
+      content.className = 'news-content';
+      content.textContent = item.content || '';
+
+      el.appendChild(title);
+      el.appendChild(meta);
+      el.appendChild(content);
+      return el;
+    }
+
+    // 加载下一页并追加到列表末尾，不清理已渲染的数据
+    async function loadMore() {
+      if (loading) return;
+      if (initialized && !hasMore) return;
+
+      const gen = generation;
+      loading = true;
+      statusEl.textContent = '加载中...';
+      try {
+        const params = new URLSearchParams({ size: String(PAGE_SIZE) });
+        if (cursor) params.set('cursor', cursor);
+        if (currentStatus !== '') params.set('status', currentStatus);
+        const res = await fetch('/api/news/list?' + params.toString());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (json.code !== 0) throw new Error(json.message || '加载失败');
+
+        // 请求期间切换了筛选条件，丢弃过期响应
+        if (gen !== generation) return;
+
+        const data = json.data;
+        (data.list || []).forEach(item => listEl.appendChild(renderNews(item)));
+        cursor = data.next_cursor || '';
+        hasMore = !!data.has_more;
+        initialized = true;
+        statusEl.textContent = hasMore ? '' : '没有更多了';
+      } catch (e) {
+        if (gen === generation) statusEl.textContent = '加载失败：' + e.message;
+      } finally {
+        if (gen === generation) loading = false;
+      }
+
+      // 内容不足一屏时继续加载，保证可以滚动
+      if (gen === generation && hasMore && initialized && document.documentElement.scrollHeight <= window.innerHeight) {
+        loadMore();
+      }
+    }
+
+    // 滚动到底部附近时加载下一页
+    window.addEventListener('scroll', () => {
+      const bottom = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+      if (bottom <= 150) {
+        loadMore();
+      }
+    });
+
+    // 仅在用户主动刷新/切换筛选时重置列表
+    function resetAndLoad() {
+      generation++;
+      loading = false;
+      cursor = '';
+      hasMore = true;
+      initialized = false;
+      listEl.innerHTML = '';
+      statusEl.textContent = '';
+      loadMore();
+    }
+
+    // 切换状态筛选：重置游标并重新加载
+    statusFilterEl.addEventListener('change', () => {
+      currentStatus = statusFilterEl.value;
+      resetAndLoad();
+    });
+
+    // 首次进入加载第一页
+    loadMore();
+  </script>
+</body>
+</html>

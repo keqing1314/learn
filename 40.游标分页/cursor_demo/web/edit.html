@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发布新闻 - 新闻 Demo</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <h1>发布新闻</h1>
+      <a class="btn btn-secondary" href="/">返回列表</a>
+    </div>
+
+    <div class="card">
+      <form id="addForm">
+        <input type="text" id="title" placeholder="标题（必填）" required maxlength="255">
+        <textarea id="content" placeholder="正文（必填）" required></textarea>
+        <div class="row">
+          <input type="text" id="author" placeholder="作者" maxlength="100">
+          <input type="text" id="category" placeholder="分类" maxlength="50">
+        </div>
+        <label style="font-size: 13px; color: #555;">
+          <input type="checkbox" id="status" checked> 发布（取消勾选则为草稿）
+        </label>
+        <button type="submit" id="submitBtn">提交</button>
+        <div class="msg" id="formMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const formEl = document.getElementById('addForm');
+    const formMsgEl = document.getElementById('formMsg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function setMsg(text, type) {
+      formMsgEl.textContent = text;
+      formMsgEl.className = 'msg' + (type ? ' ' + type : '');
+    }
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg('', '');
+
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        content: document.getElementById('content').value.trim(),
+        author: document.getElementById('author').value.trim(),
+        category: document.getElementById('category').value.trim(),
+        status: document.getElementById('status').checked ? 1 : 0,
+      };
+      if (!payload.title || !payload.content) {
+        setMsg('标题和正文不能为空', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch('/api/news/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (json.code !== 0) throw new Error(json.message || '提交失败');
+
+        setMsg('提交成功，正在返回列表...', 'success');
+        setTimeout(() => { window.location.href = '/'; }, 600);
+      } catch (err) {
+        setMsg('提交失败：' + err.message, 'error');
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
