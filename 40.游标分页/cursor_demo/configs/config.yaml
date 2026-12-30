@@ -1,0 +1,8 @@
+# config.yaml
+server:
+  addr: "127.0.0.1:8081"
+
+database:
+  driver: mysql
+  dsn: "root:dqgs_1024@tcp(192.168.1.17:13306)/iggm?charset=utf8mb4&parseTime=True&loc=Local"
+
