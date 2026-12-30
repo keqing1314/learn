@@ -2,6 +2,7 @@ package news
 
 import (
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -107,7 +108,11 @@ func (s *Service) List(ctx context.Context, cursorStr string, size int, status *
 		if err != nil {
 			return nil, err
 		}
-		query = query.Where("created_at < ? OR (created_at = ? AND id < ?)", cur.CreatedAt, cur.CreatedAt, cur.ID)
+		// 补充一致命名参数的方式，区别于？位置参数，可以重复使用
+		query = query.Where("created_at < @created_at OR (created_at = @created_at AND id < @id)",
+			sql.Named("created_at", cur.CreatedAt),
+			sql.Named("id", cur.ID),
+		)
 	}
 
 	rows, err := query.Order("created_at DESC, id DESC").Limit(size + 1).Find(ctx)
