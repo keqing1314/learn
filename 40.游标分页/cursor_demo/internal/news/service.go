@@ -108,7 +108,7 @@ func (s *Service) List(ctx context.Context, cursorStr string, size int, status *
 		if err != nil {
 			return nil, err
 		}
-		// 补充一致命名参数的方式，区别于？位置参数，可以重复使用
+		// 补充一种命名参数的方式，区别于？位置参数，可以重复使用
 		query = query.Where("created_at < @created_at OR (created_at = @created_at AND id < @id)",
 			sql.Named("created_at", cur.CreatedAt),
 			sql.Named("id", cur.ID),
