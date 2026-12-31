@@ -351,5 +351,10 @@ func ChanDemo2() {
 
 func main() {
 	fmt.Println("channel数据结构记录")
-	ChanDemo2()
+	// ChanDemo2()
+	// ch := make(chan int, 1)
+	// close(ch)
+	// ch <- 1
+	var ch chan int
+	close(ch)
 }
