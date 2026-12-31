@@ -209,6 +209,9 @@ func Demo3() {
 	actionFn(s1)
 	fmt.Println(s1)
 
+	var ss []int
+	fmt.Println(len(ss))
+
 }
 
 type p struct {
