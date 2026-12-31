@@ -114,23 +114,28 @@ func (s *Service) List(ctx context.Context, cursorStr string, size int, status *
 			sql.Named("id", cur.ID),
 		)
 	}
-
+	// 多查一条为了判断后续是否有数据
 	rows, err := query.Order("created_at DESC, id DESC").Limit(size + 1).Find(ctx)
 	if err != nil {
 		return nil, err
 	}
-
+	// len(rows)比size大后面有数据，小于等于就是没有数据
 	hasMore := len(rows) > size
 	if hasMore {
+		// 有数据就缩容，过滤多查的那条数据
 		rows = rows[:size]
 	}
 	if rows == nil {
+		// 如果查询为空就返回空，不返回nil
 		rows = []News{}
 	}
 
 	res := &ListResult{List: rows, HasMore: hasMore}
+	// 如果有值就设置游标
 	if hasMore {
+		// 游标就是查询的最后一条数据的创建时间和id，作为接下来的查询条件
 		last := rows[len(rows)-1]
+		// base64编码这个构建的游标
 		res.NextCursor = encodeCursor(cursor{last.CreatedAt, last.ID})
 	}
 
